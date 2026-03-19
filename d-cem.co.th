@@ -1,0 +1,61 @@
+server {
+    listen 80;
+    server_name d-cem.co.th www.d-cem.co.th;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name d-cem.co.th www.d-cem.co.th;
+
+    ssl_certificate /etc/letsencrypt/live/d-cem.co.th/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/d-cem.co.th/privkey.pem;
+
+    add_header Content-Security-Policy "upgrade-insecure-requests;";
+
+    # Root หลักของโปรเจกต์
+    root /var/www/d-cem.co.th/web;
+    
+    access_log /var/log/nginx/d-cem.access.log;
+    error_log /var/log/nginx/d-cem.error.log;
+
+    # หน้าแรก
+    location = / {
+        return 301 /web;
+    }
+
+    # ส่วนหลักของ Next.js (รันที่ Port 3200)
+    location /web {
+        proxy_pass http://localhost:3200; 
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # สำหรับรูปภาพ uploads ทั้งแบบมี /web และไม่มี /web (Fallback)
+    location /uploads/ {
+        root /var/www/d-cem.co.th/web/public;
+        expires 30d;
+        add_header Cache-Control "public, no-transform";
+    }
+
+    # ดักจับไฟล์อื่นๆ ที่อาจจะลืม /web (เช่น favicon หรือ request อื่นๆ)
+    location / {
+        try_files $uri $uri/ @to_web;
+    }
+
+    location @to_web {
+        # ถ้าหาไฟล์ไม่เจอ ให้ลองเติม /web นำหน้าแล้ว Redirect ไป
+        return 301 /web$request_uri;
+    }
+
+    # บล็อกไฟล์ .env
+    location ~ /\. {
+        deny all;
+    }
+}

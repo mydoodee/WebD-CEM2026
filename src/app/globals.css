@@ -1,0 +1,23 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --green: #1d8a6e;
+  --green-dark: #156b55;
+  --white: #ffffff;
+  --dark: #111111;
+}
+
+body {
+  font-family: 'Prompt', sans-serif;
+  background: #fff;
+  color: #333;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

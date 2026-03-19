@@ -1,0 +1,44 @@
+import { NextResponse } from 'next/server';
+import { query } from '@/lib/db';
+
+export async function GET() {
+    try {
+        const overviewKeys = [
+            'overview_about_p1',
+            'overview_about_p2',
+            'overview_vision',
+            'overview_mission',
+            // Toggles
+            'overview_show_about',
+            'overview_show_stats',
+            'overview_show_why',
+            // Stats
+            'overview_stat_1_num', 'overview_stat_1_label', 'overview_stat_1_suffix',
+            'overview_stat_2_num', 'overview_stat_2_label', 'overview_stat_2_suffix',
+            'overview_stat_3_num', 'overview_stat_3_label', 'overview_stat_3_suffix',
+            'overview_stat_4_num', 'overview_stat_4_label', 'overview_stat_4_suffix',
+            // Why Choose Us
+            'overview_why_1_title', 'overview_why_1_desc', 'overview_why_1_icon',
+            'overview_why_2_title', 'overview_why_2_desc', 'overview_why_2_icon',
+            'overview_why_3_title', 'overview_why_3_desc', 'overview_why_3_icon',
+            'overview_why_4_title', 'overview_why_4_desc', 'overview_why_4_icon',
+            // Icons for Vision/Mission
+            'overview_vision_icon', 'overview_mission_icon',
+        ];
+        const placeholders = overviewKeys.map(() => '?').join(', ');
+        const settings = await query(
+            `SELECT \`key\`, \`value\` FROM site_settings WHERE \`key\` IN (${placeholders})`,
+            overviewKeys
+        ) as any[];
+
+        const settingsMap = settings.reduce((acc, curr) => {
+            acc[curr.key] = curr.value;
+            return acc;
+        }, {});
+
+        return NextResponse.json(settingsMap);
+    } catch (error) {
+        console.error('Fetch public overview settings error:', error);
+        return NextResponse.json({ message: 'Error fetching overview settings' }, { status: 500 });
+    }
+}
